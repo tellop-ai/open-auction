@@ -1,0 +1,1426 @@
+/*
+ * How this app looks.
+ *
+ * The values live next door in `tokens.css` and `fonts.css`, which **Tellop owns and
+ * replaces whole** when the look-and-feel step is approved. Everything here reads them
+ * by name, so a new look is two files changing rather than a search through rules - and
+ * nothing here ever writes a colour, a radius, a shadow or a font family of its own.
+ *
+ * Every name ending in `-foreground` is what is legible *on* the name beside it. Use the
+ * pair; one half of it over some other colour is a pair of colours nobody checked.
+ *
+ * The imports have to be the first statements in the file: CSS puts `@import` before
+ * every rule, and a browser ignores one that comes later. `tokens.css` and `fonts.css`
+ * come first on purpose: they define the names everything below reads.
+ *
+ * ## The component kit reads the same names
+ *
+ * The pieces under `components/` are written in Tailwind's utility names - `bg-primary`,
+ * `text-muted-foreground`, `rounded-lg`. The `@theme` block below is the one place those
+ * names are joined to this app's own: `--color-primary: var(--primary)` and nothing else,
+ * so a piece of the kit is coloured by `tokens.css` exactly like a rule written by hand.
+ * There is no colour, no radius, no shadow and no font family anywhere in this file.
+ *
+ * `kit.css` beside this one is the kit's own sheet, copied in whole from the people who
+ * wrote the pieces - the open/closed states, the fade edges, the shimmer. It travels with
+ * the app so nothing has to be fetched for it, and it names none of this app's colours;
+ * every file it came from is written down in `components/PROVENANCE.json`.
+ *
+ * Two of the thirty-four names are deliberately NOT in that block under their own spelling -
+ * `--shadow` and `--radius` - and the reason is mechanical rather than stylistic. Measured:
+ * adding `--shadow: var(--shadow)` there puts `:root,:host{--shadow:var(--shadow)}` into the
+ * built stylesheet, after `tokens.css`'s real value and therefore winning over it, and a
+ * declaration that refers to itself is one CSS throws away. The shadow would silently stop
+ * existing everywhere. So both are read straight where a rule wants them -
+ * `box-shadow: var(--shadow)`, `border-radius: var(--radius)` - the way `--reading` and
+ * `--font-body` already are.
+ *
+ * That is about the two names themselves, and it is NOT the same as saying the kit's own
+ * `shadow-*` and `rounded-*` classes cannot reach this look. They can, and they do, because
+ * the names in the block are DIFFERENT names: `--shadow-sm` is not `--shadow`, so there is
+ * no self-reference and nothing is thrown away. The four small steps are pointed at this
+ * look's shadow, which is what makes a kit card carry the shadow the look chose without one
+ * line of the piece being edited. Measured in the built stylesheet: `.shadow-md` and every
+ * `shadow-sm` rule come out as `--tw-shadow: var(--shadow)`, where before the same build
+ * gave them a fixed grey of their own. `2xs` and `xs` are pointed the same way although no
+ * piece here uses one yet, so the day one does it inherits the look rather than a stranger's
+ * grey. `shadow-lg`, `shadow-xl` and up are deliberately left as they came:
+ * those are what a dialog or a menu floats on, and how far a thing floats above the page is
+ * about depth rather than about a look's own resting shadow. `shadow-(--shadow)` still works
+ * and still means the same thing; it is now the long way round for the small steps.
+ *
+ * The kit's corner sizes are derived from `--radius` under the `--radius-*` names, which
+ * collide with nothing - `xs` through `4xl`, multiples of the one chosen radius, so every
+ * `rounded-*` class in the kit is this look's corner too. A rule here that wants a smaller
+ * or a rounder corner than `var(--radius)` reads one of those steps by name -
+ * `var(--radius-xs)`, `var(--radius-4xl)` - rather than writing a size of its own, which is
+ * what keeps the sentence above true.
+ */
+
+@import "./tokens.css";
+@import "./fonts.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./kit.css";
+@import "./print.css";
+
+/*
+ * The dark half is used only when DESIGN.md records an explicit request.
+ * Its switch is pressed by the visitor, never selected by the operating system.
+ */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The join. Every right-hand side is a name `tokens.css` or `fonts.css` defines, so this
+ * block invents nothing - it only says which utility name reaches which of this app's own.
+ *
+ * The corner sizes are multiples of the one chosen radius rather than a subtraction, so a
+ * look that asked for square corners stays square at every size instead of going negative.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-xs: calc(var(--radius) * 0.4);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-2xs: var(--shadow);
+  --shadow-xs: var(--shadow);
+  --shadow-sm: var(--shadow);
+  --shadow-md: var(--shadow);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+}
+
+/*
+ * The starting styles, and why they are inside a layer.
+ *
+ * Everything below is what this app looks like before anybody writes a line of their own:
+ * the page, the headings, the form, the five bands. It sits in `@layer base` so that a
+ * utility class always wins over it - which is the whole reason the component kit works.
+ *
+ * A rule written OUTSIDE a layer beats every layer, so an unlayered `button { ... }` here
+ * would quietly override the kit's own Button on every screen and nothing would report it:
+ * the colours would still be this app's, and the shape, the size and the hover would not be
+ * the kit's. That is the trap this block exists to close.
+ *
+ * So: starting styles go in here. Anything a screen wants differently is a utility class or
+ * a rule of its own, and it wins.
+ *
+ * The first rule is the one default the kit is written against. A border utility with no
+ * colour of its own draws in the current text colour, which is never what a card's divider
+ * means; this is what makes it draw in `--border` instead.
+ */
+@layer base {
+  * {
+    box-sizing: border-box;
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-size: var(--reading);
+    line-height: 1.55;
+  }
+
+  /*
+   * The starting page's own shape, and why it is a class rather than `body` and
+   * `main`.
+   *
+   * The narrow centred column below is what the notes demo this template ships
+   * wants. It is NOT what a screen wants, and `body` and `main` are every screen:
+   * a layer rule is beaten only by a utility somebody wrote, and `flex-1` writes
+   * `flex`, not `max-width`, while nothing writes a margin or a padding for you.
+   *
+   * Measured 2026-09-02 on a real project set up from this template, with a real
+   * look emitted into it, at 1280x800. The look step draws a person one full-width
+   * page of their own app - top bar flush to the edge, content filling what is
+   * left. Drawing that same page's markup here, `main` came out 372.8 x 505.6
+   * with `max-width: 640px` and `margin: 0 433.6px` instead of 1280 x 747; and an
+   * ordinary sidebar layout - an `<aside>` beside `<main class="flex flex-1 ...">`
+   * - put `main` at 640px with two 188px gutters of empty page around it, the
+   * whole app floating 48px below the top of the window on `body`'s padding.
+   *
+   * So the shape moved onto the page that wants it. `max-width` is the column
+   * plus its own gutters because everything here is `border-box`, which is what
+   * makes the demo land pixel for pixel where it did before.
+   *
+   * This is the same trap the `button`, `input` and `label` rules below were
+   * narrowed for. It reaches `body`, `main`, `form`, `h1` and `h2` too, and those
+   * five are what a screen is made of, so their shape lives on `.starting-page`
+   * and their colour, face and size stay here where every screen wants them.
+   */
+  .starting-page {
+    margin: 0 auto;
+    max-width: calc(40rem + 2.5rem);
+    padding: 3rem 1.25rem;
+  }
+
+  /*
+   * A heading's FACE is a starting style; its SPACING is the page's business.
+   *
+   * The face, the weight and the size stay here, so a bare `<h1>` on any screen
+   * is set in the look's display family rather than in the browser's own bold.
+   * The margins moved to the starting page for the reason `.starting-page` and
+   * the form rule above give: measured 2026-09-02, the look board draws its page
+   * head as `flex flex-col gap-1` around an `h1` and a line under it, and the
+   * same markup in the app came out 5.6px taller because a bare `h1` rule was
+   * still adding a bottom margin inside a flex column that had already said what
+   * the gap was. `h2`'s was 36px above every one of them.
+   */
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    /* The weight that face was actually shipped at - never the browser's own bold,
+       which it would have to fake for a display face that ships one weight. */
+    font-weight: var(--display-weight);
+    font-size: 1.75rem;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: 1.1rem;
+  }
+
+  .starting-page h1 {
+    margin-bottom: 0.35rem;
+  }
+
+  .starting-page h2 {
+    margin: 2.25rem 0 0.75rem;
+  }
+
+  .tagline {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+
+  .notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes li {
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    color: var(--card-foreground);
+  }
+
+  .notes li + li {
+    margin-top: 0.5rem;
+  }
+
+  .empty {
+    color: var(--muted-foreground);
+  }
+
+  /*
+   * The starting page's form, for the same reason `.starting-page` exists above.
+   * A bottom-aligned wrapping row is what the notes demo wants; it is not what
+   * every form a screen writes wants, and `<form>` is every form. Measured: a
+   * form written `flex flex-col gap-4` still came out `flex-wrap: wrap` and
+   * `align-items: flex-end`, because those two are not what `flex-col` sets.
+   */
+  .starting-page form {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+  }
+
+  /*
+   * `:not([data-slot])` on these three for the reason the `button` rule below
+   * spells out: a kit piece writes utilities only for what it means to set, so a
+   * base rule reaches straight through for everything else. Measured 2026-09-02
+   * on a page holding one of every kit piece, before the scoping: the kit's own
+   * Input carried this rule's `margin-top` (4px) and its focus rule's outline
+   * width and offset (2px each, drawn by nobody only because the piece says
+   * `outline-none`); the kit's Label was `flex: 1 1 256px` and painted in
+   * `--muted-foreground` where it means to inherit the page's ink.
+   */
+  /* Only the notes demo needs a growing label in its wrapping form row.
+   * A plain label in a screen's column form must keep its content height. */
+  .starting-page > form > label:not([data-slot]) {
+    display: block;
+    flex: 1 1 16rem;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+  }
+
+  input:not([data-slot]) {
+    margin-top: 0.25rem;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+  }
+
+  input:not([data-slot]):focus-visible,
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .panel {
+    background: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  .side {
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    border-right: 1px solid var(--sidebar-border);
+  }
+
+  .side .current {
+    background: var(--sidebar-primary);
+    color: var(--sidebar-primary-foreground);
+  }
+
+  .side a:hover {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+
+  .side a:focus-visible {
+    outline: 2px solid var(--sidebar-ring);
+  }
+
+  .quiet {
+    background: var(--muted);
+  }
+
+  /*
+   * The five bands are MARKS, never words.
+   *
+   * They are held to the floor a shape has to clear against a surface, which is
+   * lower than the floor words have to clear - so painting a caption in one is
+   * asking a colour to do a job it was never checked for. Measured: a band that
+   * cleared its surface as a mark came back at 2.57 against a panel, well under
+   * what words need. Fill with them; label beside them in `--foreground`.
+   */
+  .figure .one { background: var(--chart-1); }
+  .figure .two { background: var(--chart-2); }
+  .figure .three { background: var(--chart-3); }
+  .figure .four { background: var(--chart-4); }
+  .figure .five { background: var(--chart-5); }
+
+  .figure li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--foreground);
+  }
+
+  .figure span {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: var(--radius-xs);
+  }
+
+  /*
+   * A plain `<button>` that nobody styled. The kit's own Button is the one to reach for -
+   * this is what the browser's grey rectangle becomes until then.
+   *
+   * `:not([data-slot])` is what holds it to that, and it was measured rather than
+   * guessed. The sentence that used to stand here - "a utility class or the kit's
+   * Button beats it from outside this layer" - is true only of a utility somebody
+   * WROTE, and the kit's quieter buttons deliberately write none: `variant="ghost"`
+   * names no background and no colour at all, because it means "take the surface you
+   * are on". So this rule reached straight through and painted every ghost button as a
+   * filled primary one, and an `outline` button - which names a background but no
+   * colour - came out with white words on a white face. The same went for every
+   * `Toggle`. Measured 2026-09-02 on the first page to use them: computed background
+   * `var(--primary)`, computed colour `var(--primary-foreground)`, on buttons whose
+   * class list carried the ghost variant correctly.
+   *
+   * Every piece of the kit marks itself with `data-slot`, so naming that is most of
+   * the fix, and a hand-written button keeps exactly the look it had.
+   *
+   * `data-slot` is not all of it, though, because two buttons in the kit are drawn by
+   * somebody else's code and carry no mark of ours. Measured 2026-09-02 with the first
+   * scoping alone in place: the month arrows on every calendar and date field - drawn
+   * by react-day-picker, styled by our own `buttonVariants({ variant: "ghost" })` -
+   * came out 28x28 filled `var(--primary)` with white marks in them, and the date
+   * field's clear cross came out 32x17.6 filled the same, inside a 16px slot. So the
+   * rule also stands aside for a button that carries any styling of its own: a class
+   * naming a corner, a background or an ink. A button nobody styled has none of those
+   * and keeps every line below; the three narrowings cost it nothing.
+   */
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]) {
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"])[disabled] {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .problem {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--destructive);
+    font-size: 0.9rem;
+  }
+
+  .problem strong {
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius);
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+  }
+
+  /*
+   * Calmer motion for people who turn it off.
+   *
+   * Every computer and phone lets a person ask for less movement on screen, and
+   * some people need it: a window that zooms in or a panel that slides across can
+   * make them feel unwell. The kit's windows, menus and pop-ups get their entrance
+   * from `tw-animate-css` (`animate-in`, `zoom-in-95`, `slide-in-from-top-2` and the
+   * rest), which moves them without asking; the side panel and the navigation
+   * menu's panels slide on a transition of their own. Only the shimmer in `kit.css`
+   * answers this question by itself.
+   *
+   * So for those people every entrance and exit keeps its fade and loses its
+   * movement: nothing slides, zooms or turns, and a window still visibly comes and
+   * goes at the moment it always did. The animation keeps running rather than being
+   * switched off, on purpose: a kit window waits for its closing animation to end
+   * before it leaves, and a fade that still ends is what keeps opening and closing
+   * exactly as reliable as before. A fade is not movement; it stays.
+   *
+   * `!important` is how a starting style reaches past a utility, and this is the
+   * only place this file uses it. Inside a layer it counts the other way round: an
+   * important rule in `base` beats even an important utility. That is the point - a
+   * person who asked for stillness asked for it on every screen.
+   *
+   * Two pieces still move: the drawer and the toast. Both are pulled by a finger
+   * and work out their own position as they go, so holding them still is a change
+   * to make in the screen that uses them, not a line here. Spinners and skeletons
+   * are each screen's own choice too: `motion-reduce:animate-none` stops one, as
+   * `loading.jsx` does, and words beside it keep saying what is happening. Never
+   * hide a thing here to stop it moving; stop the movement.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      --tw-enter-translate-x: 0 !important;
+      --tw-enter-translate-y: 0 !important;
+      --tw-enter-scale: 1 !important;
+      --tw-enter-rotate: 0 !important;
+      --tw-exit-translate-x: 0 !important;
+      --tw-exit-translate-y: 0 !important;
+      --tw-exit-scale: 1 !important;
+      --tw-exit-rotate: 0 !important;
+    }
+
+    /*
+     * The side panel and the navigation menu's panels rest where they open and
+     * only start a little to one side. Holding them at rest while they come and go
+     * leaves the fade they already carry.
+     */
+    [data-slot="sheet-content"]:is([data-starting-style], [data-ending-style]),
+    [data-slot="navigation-menu-content"]:is([data-starting-style], [data-ending-style]) {
+      translate: none !important;
+    }
+
+    /*
+     * The navigation menu's pop-up and the autocomplete list zoom on a transition
+     * of their own while they come and go. No kit piece rests at a size other than
+     * its own, so holding every coming and going at its size moves nothing at rest.
+     */
+    :is([data-starting-style], [data-ending-style]) {
+      scale: none !important;
+    }
+  }
+}
+
+/*
+ * Open Auction: the app's own look (`app/page.tsx`, `app/auction-*.tsx`,
+ * `app/wallet-card.tsx`, `app/publish-guide.tsx`).
+ *
+ * The evening sale room, set like a page of a sale catalogue. A bone page,
+ * near-black ink, thin rules, square corners and no shadow. The auction is
+ * the page: its highest bid stands as one very large numeral with the time
+ * left beside it, and everything else is small and quiet around it.
+ *
+ * Crimson (`--primary`) is kept for two things only: the bid button, and the
+ * paddle mark, the small square beside whoever holds the highest bid (and in
+ * the "Open for bids" stamp). Every other strong button is ink
+ * (`.auction-ink-button`), and every quiet one is the kit's outline button.
+ *
+ * Two kinds of surface. Paper (`--card`) inside an ink edge is for the two
+ * things a person acts on: the lot card and the bidding slip. Everything else
+ * (the wallet, the publish guide, how it works, the finished auctions) lies
+ * straight on the page under one ink rule.
+ *
+ * Every colour is a name from `tokens.css`, every corner and shadow is the
+ * look's own, and the faces are `--font-display` (Bodoni Moda, for the name,
+ * the item, the figures and the titles) and `--font-body` (Jost, for every
+ * other word). Because the rules use only those names, this page follows the
+ * look when the person changes it in Tellop, and the dark half needs no rule
+ * of its own.
+ *
+ * These rules sit outside every layer on purpose, so they win over the kit's
+ * utilities for what they set. A rested button, a working button and a field
+ * with a wrong value get the page's own looks ("Buttons and fields" below).
+ */
+.auction-page {
+  /* How wide a line of running words may be: about 70 characters of the body face. */
+  --auction-measure: 30rem;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.auction-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin: 0 auto;
+  max-width: 82rem;
+  padding: 1.25rem clamp(1.25rem, 5.5vw, 5rem) 3.5rem;
+}
+
+/* The page closes as it opens: with one ink rule. */
+.auction-shell::after {
+  content: "";
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--foreground);
+}
+
+/* ------------------------------------------------------------------------ */
+/* The masthead                                                             */
+/* ------------------------------------------------------------------------ */
+
+/* The top line: the test network on the left, the test money line on the right, over one ink rule. */
+.auction-masthead-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-bottom: 0.875rem;
+  border-bottom: 1px solid var(--foreground);
+}
+
+.auction-badge {
+  height: auto;
+  padding: 0.25rem 0.625rem;
+  border-color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.auction-masthead-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+/* The name, and what the app is. From 64rem they share the grid of the working part: the name over the lot card, the line over the rail. */
+.auction-masthead-title {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1.25rem;
+}
+
+.auction-title {
+  font-size: clamp(3rem, 1.6rem + 6.2vw, 6.25rem);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.auction-lead {
+  margin: 0;
+  max-width: 26rem;
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The working part                                                         */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * On a phone, one column: the lot card (and under it the publish guide,
+ * before publishing), then the wallet and the person's place, then the
+ * finished auctions, then how it works. From 64rem, two columns of 8 and 4:
+ * the lot card with what belongs under it on the left, the rail on the right.
+ */
+.auction-floor {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.auction-floor-stage,
+.auction-floor-desk {
+  display: contents;
+}
+
+.auction-floor-stage > * {
+  order: 1;
+}
+
+.auction-floor-desk > * {
+  order: 2;
+}
+
+.auction-floor-stage > .auction-order-history {
+  order: 3;
+}
+
+.auction-floor-desk > .auction-how {
+  order: 4;
+}
+
+@media (min-width: 64rem) {
+  .auction-masthead-title,
+  .auction-floor {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    column-gap: 3rem;
+  }
+
+  .auction-masthead-title {
+    align-items: end;
+  }
+
+  .auction-floor {
+    align-items: start;
+  }
+
+  .auction-floor-stage,
+  .auction-floor-desk {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+}
+
+/* Small words that name what stands under them. Open tracking, never capitals by transform. */
+.auction-label {
+  display: block;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  letter-spacing: 0.09em;
+}
+
+/* Soft words: a day, a note, a count. */
+.auction-soft {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+/* The title of a part of the page: the wallet, the person's place, how it works, the finished auctions. */
+.auction-section-title {
+  font-size: 1.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+/* The paddle mark: who holds the highest bid now. One of crimson's two uses. */
+.auction-paddle {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.625rem;
+  background: var(--primary);
+}
+
+/* ------------------------------------------------------------------------ */
+/* The lot card                                                             */
+/* ------------------------------------------------------------------------ */
+
+.auction-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--foreground);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+/*
+ * A button on the lot card ("Read again"). The kit's outline button has a
+ * ground of its own and takes its words' colour from around it, so its ground
+ * and its words are set together here, each time as one of the look's pairs.
+ */
+.auction-stage [data-slot="button"] {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.auction-stage [data-slot="button"]:hover {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.auction-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* The auction's number: a label, not a title to look at. */
+.auction-plate {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+}
+
+/* The stamp: "Example" in ink on ink ground; "Open for bids" behind the crimson mark; "Waits to be settled" behind an ink one. */
+.auction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--foreground);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+}
+
+.auction-chip::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--foreground);
+}
+
+.auction-chip[data-state="open"]::before {
+  background: var(--primary);
+}
+
+.auction-chip[data-state="example"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.auction-chip[data-state="example"]::before {
+  display: none;
+}
+
+/* The seller's own words, in the italic: any length, any letters, never wider than the card. */
+.auction-item {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  font-style: italic;
+  font-weight: var(--display-weight);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/*
+ * The highest bid and the time left: one under the other on a phone, side by
+ * side behind a hairline from 40rem. The time left always keeps the room of
+ * its one line; the figure takes the rest, and where the two do not fit, the
+ * figure's "test XLM" moves under it. A figure at the smallest step is long,
+ * so there the two stay one under the other at every width.
+ *
+ * The band is a container: the largest figure, the time left and the room
+ * around the hairline are sized from the band's own width (the `cqi` unit is
+ * one hundredth of it), not from the window's. So they also fit when the lot
+ * card is narrow in a wide window, beside the rail.
+ */
+.auction-figures {
+  container-type: inline-size;
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--foreground);
+}
+
+.auction-figure-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .auction-figures:not([data-step="small"]) {
+    grid-template-columns: minmax(0, auto) minmax(max-content, 1fr);
+    gap: 0;
+  }
+
+  /* Beside the figure, the label and its time stand together at the foot of the cell, on the figure's own line. */
+  .auction-figures:not([data-step="small"]) .auction-figure-cell + .auction-figure-cell {
+    justify-content: flex-end;
+    margin-left: clamp(1.25rem, 4.5cqi, 2.5rem);
+    padding-left: clamp(1.25rem, 4.5cqi, 2.5rem);
+    border-left: 1px solid var(--border);
+  }
+}
+
+.auction-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.875rem;
+  margin: 0;
+}
+
+/*
+ * The figure, by the step `figureStep` gives it: the longer it is, the smaller
+ * it is set. Its digits keep their own widths (a "1" is narrow), as in a
+ * headline: it changes only when a bid lands. The time left, which changes
+ * each second, has digits of one width.
+ */
+.auction-numeral {
+  min-width: 0;
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums proportional-nums;
+  font-weight: var(--display-weight);
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.auction-numeral[data-step="large"] {
+  font-size: clamp(5.5rem, 24cqi, 9.5rem);
+}
+
+.auction-numeral[data-step="medium"] {
+  font-size: clamp(3.5rem, 2.4rem + 4.5vw, 5rem);
+}
+
+.auction-numeral[data-step="small"] {
+  font-size: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
+}
+
+.auction-unit {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* "No bid yet", where the figure would stand. */
+.auction-figure-words {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
+  font-style: italic;
+  font-weight: var(--display-weight);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/*
+ * The time left, on one line, directly under its label. Tabular figures, so
+ * nothing shifts as a second passes. With days in it, it takes a smaller step
+ * (`timeStep`), and so does the day bidding ended, which is words.
+ */
+.auction-time {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 5.6cqi, 2.5rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--display-weight);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.auction-time[data-step="long"] {
+  font-size: clamp(1.25rem, 4.2cqi, 1.75rem);
+}
+
+/* The day and hour it ends stands close under the time left. */
+.auction-time + .auction-soft {
+  margin-top: -0.25rem;
+}
+
+/*
+ * A short ruled list: a name on the left, its value on the right, a hairline
+ * under each. A fact wraps as a whole: a value that does not fit beside its
+ * name drops under it in one piece, and only a value wider than the list (a
+ * wallet on a small phone, a very long amount) breaks inside.
+ */
+.auction-facts {
+  margin: 0;
+}
+
+.auction-fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1.5rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.auction-fact dt {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.auction-fact dd {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.auction-stage-note,
+.auction-stage-line {
+  margin: 0;
+  max-width: var(--auction-measure);
+  color: var(--muted-foreground);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.auction-stage-line + .auction-stage-line {
+  margin-top: 0.5rem;
+}
+
+/* The lot card with no auction on it has more air above and under its few lines. */
+.auction-stage[data-lot-state="none"] {
+  padding-block: clamp(2rem, 4.5vw, 3.75rem);
+}
+
+/* There the seller's line is ruled above as well, so it reads as a row of the same list as on a running lot. */
+.auction-stage[data-lot-state="none"] .auction-facts {
+  border-top: 1px solid var(--border);
+}
+
+/* The lot card with no auction on it: a title, or a lead that says what comes next. */
+.auction-stage-title,
+.auction-stage-lead {
+  margin: 0;
+  max-width: 44rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem);
+  font-weight: var(--display-weight);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.auction-stage-reading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding-block: 2.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  font-style: italic;
+  font-weight: var(--display-weight);
+  line-height: 1.2;
+}
+
+/* The last result, on the lot card while no auction runs. */
+.auction-last {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.auction-last .auction-stage-line + .auction-stage-line {
+  margin-top: 0;
+}
+
+/* The figures come up once as the lot card opens. Nothing else on the page moves by itself. */
+@keyframes auction-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auction-figure-cell {
+    animation: auction-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .auction-figure-cell + .auction-figure-cell {
+    animation-delay: 0.08s;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* The parts under an ink rule, and the bidding slip                        */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * The kit's card, laid straight on the page under one ink rule: the wallet
+ * and the publish guide. Its ground, its edge and its own padding go; its
+ * pieces stay. Nothing is cut off at its edge, so a focus ring shows whole.
+ */
+.auction-paper {
+  gap: 1rem;
+  overflow: visible;
+  padding: 1.25rem 0 0;
+  border-top: 1px solid var(--foreground);
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+  font-size: 1rem;
+}
+
+.auction-paper [data-slot="card-header"],
+.auction-paper [data-slot="card-content"] {
+  padding-inline: 0;
+}
+
+.auction-paper [data-slot="card-header"] {
+  gap: 0.5rem;
+}
+
+.auction-paper [data-slot="card-description"] {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* Running words under an ink rule keep to the measure, however wide their part is. */
+.auction-paper [data-slot="card-description"],
+.auction-paper p {
+  max-width: var(--auction-measure);
+}
+
+/* The bidding slip: the person's place in the auction, on paper inside an ink edge, like the lot card. */
+.auction-slip {
+  padding: 1.5rem;
+  border: 1px solid var(--foreground);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+/* The line of the wallet that holds the highest bid, behind the paddle mark. */
+.auction-lead-line {
+  margin: 0;
+}
+
+.auction-form-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: var(--display-weight);
+  line-height: 1.15;
+}
+
+/* What the contract keeps for this wallet: set apart by an ink rule at its side. */
+.auction-kept {
+  padding-left: 1rem;
+  border-left: 2px solid var(--foreground);
+}
+
+/* Every button on the slip is as wide as the slip, so the slip has one edge. */
+.auction-slip .auction-step {
+  align-self: stretch;
+}
+
+.auction-slip [data-slot="button"] {
+  width: 100%;
+}
+
+/*
+ * How a step ended, or why something was refused: one form everywhere, behind
+ * a rule at its side. Ink when the step went through; the refusal colour, for
+ * the rule and the words, when it did not.
+ */
+.auction-outcome {
+  margin: 0;
+  padding: 0.125rem 0 0.125rem 0.75rem;
+  border-left: 2px solid var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.auction-outcome[data-kind="refusal"] {
+  border-left-color: var(--destructive);
+  color: var(--destructive);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Buttons and fields                                                       */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * Every button on the page: square by the look, tall enough for a finger,
+ * inside an ink edge. `.auction-link-button` is a link drawn as a button (the
+ * way to Varial's own site), which the kit's button slot does not reach.
+ */
+.auction-page [data-slot="button"],
+.auction-link-button {
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-color: var(--foreground);
+  font-size: 0.9375rem;
+  letter-spacing: 0.03em;
+}
+
+.auction-page [data-slot="button"]:focus-visible,
+.auction-page [data-slot="input"]:focus-visible,
+.auction-page a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/*
+ * Two controls side by side under "Your wallet". Together they are as wide as
+ * their part (at most 24rem), and when they do not fit on one line they stand
+ * one under the other at the same width.
+ */
+.auction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+.auction-actions > * {
+  flex: 1 1 auto;
+}
+
+/* A strong button that is not a bid: connect, get test XLM, open, settle. Ink, with the page's own colour for its words. */
+.auction-ink-button {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.auction-ink-button:hover {
+  background: color-mix(in oklab, var(--foreground) 82%, var(--background));
+  color: var(--background);
+}
+
+/* The one crimson button: a bid. As wide as the slip. Its edge is crimson too, so it is named with the page to win over the ink edge above. */
+.auction-page .auction-bid-button {
+  width: 100%;
+  height: 3.25rem;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 1.0625rem;
+}
+
+/* Under the pointer the crimson moves a little toward the page, in both halves, so its words keep their strength. */
+.auction-bid-button:hover {
+  background: color-mix(in oklab, var(--primary) 90%, var(--background));
+}
+
+/*
+ * A rested button. The kit rests a button at half strength, which turns the
+ * crimson pink and an ink button grey. Here a rested button is one quiet block
+ * at full strength: `--muted` with its own `--muted-foreground`.
+ */
+.auction-page [data-slot="button"]:disabled {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+/*
+ * The button whose step is underway carries the kit's working mark and the
+ * step's own words ("Approve it in Varial…"). It keeps its ground and its
+ * words at full strength, so the person sees which button works and can read
+ * where the step is. Every other button rests meanwhile.
+ */
+.auction-page [data-slot="button"]:disabled:has([data-slot="spinner"]) {
+  border-color: var(--foreground);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.auction-page .auction-ink-button:disabled:has([data-slot="spinner"]) {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.auction-page .auction-bid-button:disabled:has([data-slot="spinner"]) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* A field: square, taller than the kit's, with figures that line up. */
+.auction-page [data-slot="input"] {
+  height: 3rem;
+  padding-inline: 0.875rem;
+  background: var(--background);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A field with a wrong value. The kit turns the whole field to the refusal
+ * colour. Here only the field's edge and its message take it: the label and
+ * what was typed stay ink, so that a red slip does not stand over the crimson
+ * bid button.
+ */
+.auction-page [data-slot="field"][data-invalid="true"] {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The publish guide                                                        */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * The contract's two values, as two ruled rows: each under the name Tellop's
+ * Stellar page shows it by. Where the guide itself is wide enough (it asks its
+ * own width, not the window's), the name stands beside its words.
+ */
+.auction-guide {
+  container-type: inline-size;
+}
+
+.auction-values {
+  margin: 0;
+}
+
+.auction-values > div {
+  display: grid;
+  gap: 0.75rem 2rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.auction-values > div:last-child {
+  padding-bottom: 0;
+}
+
+@container (min-width: 42rem) {
+  .auction-values > div {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+}
+
+.auction-values dt {
+  justify-self: start;
+  align-self: start;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--foreground);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+}
+
+.auction-values dd {
+  max-width: var(--auction-measure);
+  margin: 0;
+  line-height: 1.55;
+}
+
+.auction-values-label {
+  margin: 1rem 0 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+}
+
+/* The test money's address, whole, where one press selects all of it. On one line wherever the row is wide enough. */
+.auction-address {
+  width: fit-content;
+  margin: 0 0 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ------------------------------------------------------------------------ */
+/* How it works, and the finished auctions                                  */
+/* ------------------------------------------------------------------------ */
+
+.auction-how,
+.auction-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--foreground);
+}
+
+.auction-how-lead {
+  margin: 0;
+  max-width: var(--auction-measure);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.auction-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: auction-step;
+}
+
+/* From 40rem until the rail begins at 64rem the list has the whole page's width, so its four steps stand two by two. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .auction-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+  }
+}
+
+.auction-steps li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, var(--auction-measure));
+  align-items: baseline;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  counter-increment: auction-step;
+}
+
+.auction-steps li::before {
+  content: counter(auction-step);
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: var(--display-weight);
+  line-height: 1;
+}
+
+/* The finished auctions: a ruled list. From 40rem each one is a row: its number, its item over its result, its day. */
+.auction-history-list {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+
+.auction-history-list li {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+}
+
+/* While nothing has finished, one ruled row stands where the results will: the list's own form. */
+.auction-history-empty {
+  margin: 0.25rem 0 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.auction-history-item {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-style: italic;
+  font-weight: var(--display-weight);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.auction-history-result {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .auction-history-list li {
+    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .auction-history-list .auction-label {
+    grid-row: 1 / span 2;
+  }
+
+  .auction-history-item,
+  .auction-history-result {
+    grid-column: 2;
+  }
+
+  .auction-history-day {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
